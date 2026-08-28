@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>VisionMetric — real-time processing, measured</title>
+<meta name="description" content="Frame-by-frame computer vision with FPS and per-frame latency measured live in the browser."/>
+<link rel="stylesheet" href="./style.css"/>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="label">Computer vision · performance</p>
+    <h1 style="margin-top:10px">VisionMetric</h1>
+    <p class="lede">
+      A processing pipeline with the engine kept separate from the interface, and
+      every frame timed. Switch the operator and the cost changes in front of
+      you — which is the point: an optimisation should be <em>shown</em> to be
+      faster, not assumed to be.
+    </p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <section>
+    <div class="card">
+      <div class="controls" id="ops"></div>
+      <div class="stage">
+        <figure>
+          <canvas id="src" width="480" height="360"></canvas>
+          <figcaption class="label">Source</figcaption>
+        </figure>
+        <figure>
+          <canvas id="out" width="480" height="360"></canvas>
+          <figcaption class="label" id="outcap">Output</figcaption>
+        </figure>
+      </div>
+      <div class="controls" style="border-top:1px solid var(--line);border-bottom:0">
+        <button class="pick" id="cam">Use my camera</button>
+        <span class="label" style="align-self:center" id="srcnote">Synthetic source — no camera needed</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <header>
+        <h2>Per-frame latency</h2>
+        <p class="lede">Last 120 frames. The scale is fixed so operators can be compared.</p>
+      </header>
+      <div style="padding:22px 24px"><svg id="trace" viewBox="0 0 900 200" style="width:100%;height:auto"></svg></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <header><h2>What is being measured</h2></header>
+      <div style="padding:22px 24px;font-size:.9rem;line-height:1.85;color:var(--muted)">
+        <p style="margin:0 0 12px">
+          Each operator runs over the full frame at 480×360. The timer wraps only
+          the pixel work — capture and paint are excluded, so the figure reflects
+          the operator rather than the browser's compositor.
+        </p>
+        <ul style="margin:0;padding-left:20px">
+          <li><b style="color:var(--ink)">Passthrough</b> — a copy, establishing the floor.</li>
+          <li><b style="color:var(--ink)">Greyscale</b> — one pass, three multiplies per pixel.</li>
+          <li><b style="color:var(--ink)">Sobel edges</b> — a 3×3 convolution in both axes; the expensive one.</li>
+          <li><b style="color:var(--ink)">Motion</b> — difference against the previous frame, thresholded.</li>
+        </ul>
+        <p style="margin:14px 0 0">
+          The Python version in this repo does the same over a webcam with OpenCV.
+          This runs in the browser so it can be linked rather than installed.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Measured live in your browser; figures depend on your machine.
+    <a href="https://github.com/niranjan6030/VisionMetric-Dashboard">Source</a>
+  </footer>
+
+</div>
+<script src="./engine.js"></script>
+</body>
+</html>
