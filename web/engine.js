@@ -168,6 +168,7 @@ function drawSynthetic() {
 const out = octx.createImageData(W, H);
 
 function loop() {
+  if (!running) return;
   if (video && video.readyState >= 2) sctx.drawImage(video, 0, 0, W, H);
   else drawSynthetic();
 
@@ -180,13 +181,13 @@ function loop() {
 
   octx.putImageData(out, 0, 0);
   render();
-  requestAnimationFrame(loop);
+  if (running) requestAnimationFrame(loop);
 }
 
 let lastPaint = 0;
-function render() {
+function render(force = false) {
   const now = performance.now();
-  if (now - lastPaint < 250) return;     // the readout does not need 60fps
+  if (!force && now - lastPaint < 250) return;   // the readout does not need 60fps
   lastPaint = now;
 
   const m = bench.metrics();
@@ -200,7 +201,9 @@ function render() {
   ).join("");
 
   const h = bench.history, Wd = 900, Hd = 200, pad = 26;
-  const cap = Math.max(4, Math.ceil(Math.max(...h, 1) * 1.25));
+  // Math.max(...[]) is -Infinity, which collapsed the scale before the
+  // first frame had been measured.
+  const cap = Math.max(4, Math.ceil((h.length ? Math.max(...h) : 1) * 1.25));
   const pts = h.map((v, i) => {
     const x = pad + (i / Math.max(h.length - 1, 1)) * (Wd - pad * 2);
     const y = Hd - pad - (v / cap) * (Hd - pad * 2);
@@ -214,5 +217,20 @@ function render() {
     <polyline points="${pts}" fill="none" stroke="#B4471F" stroke-width="1.6"/>`;
 }
 
+/* Browsers pause rAF on a hidden tab, so the readout would sit blank with no
+   explanation. Pausing explicitly — and clearing the window on resume — means
+   the figures always describe frames that were actually just measured. */
+let running = false;
+function start() { if (!running) { running = true; requestAnimationFrame(loop); } }
+function stop() { running = false; }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { stop(); return; }
+  bench.history.length = 0;
+  Operators.motion.previous = null;
+  start();
+});
+
 document.getElementById("outcap").textContent = Operators[current].label;
-requestAnimationFrame(loop);
+render(true);   // structure on screen before the first frame is measured
+start();
